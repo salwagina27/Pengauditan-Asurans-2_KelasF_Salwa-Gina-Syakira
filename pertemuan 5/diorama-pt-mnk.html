@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diorama 3D Audit Siklus Penjualan — PT Megah Nusantara Komputer (MNK)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root { --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --blue: #38bdf8; --green: #34d399; --amber: #fbbf24; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    header h1 { font-size: 1.1rem; color: var(--blue); }
+    header p { font-size: 0.78rem; color: var(--muted); }
+    .controls-top { display: flex; gap: 8px; }
+    button.btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+    button.btn:hover { border-color: var(--blue); color: var(--blue); }
+    .workspace { display: grid; grid-template-columns: 1fr 370px; flex: 1; overflow: hidden; }
+    @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; } }
+    #canvas-container { position: relative; width: 100%; height: 100%; min-height: 420px; background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%); }
+    .hud-overlay { position: absolute; top: 14px; left: 14px; background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 0.78rem; pointer-events: none; }
+    .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    .sec-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+    .station-btn { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: left; cursor: pointer; }
+    .station-btn.selected, .station-btn:hover { border-color: var(--blue); background: #0f172a; }
+    .station-btn h3 { font-size: 0.86rem; color: var(--amber); margin-bottom: 2px; }
+    .station-btn p { font-size: 0.75rem; color: var(--muted); }
+    .detail-card { background: #0f172a; border: 1px solid var(--blue); border-radius: 8px; padding: 12px; font-size: 0.8rem; line-height: 1.45; }
+    .detail-card h4 { color: var(--blue); margin-bottom: 4px; font-size: 0.88rem; }
+    .ledger-box { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: monospace; font-size: 0.78rem; }
+    .row-kv { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; margin-top: 5px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>DIORAMA 3D AUDIT SIKLUS PENJUALAN — PT MEGAH NUSANTARA KOMPUTER (MNK)</h1>
+      <p>KKP Indeks B.300 (Pertemuan 5) • KAP Prof. Dr. Auditing II & Partners • Periode 31 Desember 2023</p>
+    </div>
+    <div class="controls-top">
+      <button class="btn" onclick="resetCamera()">Reset Kamera (R)</button>
+      <button class="btn" id="btnAnim" onclick="toggleAnim()">Pause Simulasi</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div id="canvas-container">
+      <div class="hud-overlay">
+        <div><strong style="color:#fbbf24;">Kontrol Diorama 3D:</strong> Drag = Orbit | Scroll = Zoom | Klik Stasiun = Inspeksi | Parameter <code>?t=</code> didukung</div>
+        <div id="hudTime" style="margin-top:4px; color:#38bdf8;">t = 0.00 s / 46.00 s (Loop Deterministik)</div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sec-title">1. Stasiun Sistem PT MNK (`SYS-01` s/d `SYS-04`)</div>
+      <div class="station-btn selected" id="st-0" onclick="focusStation(0)">
+        <h3>SYS-01: Gudang & Ekspedisi (INV-8892)</h3>
+        <p>Cutoff FOB Destination PT Auto Part Mandiri (-Rp 120 Jt | BOL-4412).</p>
+      </div>
+      <div class="station-btn" id="st-1" onclick="focusStation(1)">
+        <h3>SYS-02: Dock Penerimaan Retur (NR-1040)</h3>
+        <p>Retur barang rusak PT Surya Perkasa (-Rp 100 Jt | 28 Des 2023).</p>
+      </div>
+      <div class="station-btn" id="st-2" onclick="focusStation(2)">
+        <h3>SYS-03: Loket Kasir & Sub-Ledger (CR-8821)</h3>
+        <p>Defisiensi SoD (D2) & skema lapping kas Rp 200 Jt / tunda Rp 100 Jt.</p>
+      </div>
+      <div class="station-btn" id="st-3" onclick="focusStation(3)">
+        <h3>SYS-04: Ruang Review Partner KAP (KKP B.300)</h3>
+        <p>Evaluasi SA 450 (Rp 220 Jt &gt; TE Rp 150 Jt) & Opini SA 700.</p>
+      </div>
+
+      <div class="sec-title">2. Detail Inspeksi Stasiun</div>
+      <div class="detail-card" id="stationDetail"></div>
+
+      <div class="sec-title">3. Simulator Posting AJE (KKP B.100–B.300)</div>
+      <div class="ledger-box">
+        <label class="toggle-row"><input type="checkbox" id="aje1" checked onchange="recalc()"> AJE-01: Koreksi INV-8892 (-Rp 120.000.000)</label>
+        <label class="toggle-row"><input type="checkbox" id="aje2" checked onchange="recalc()"> AJE-02: Koreksi Retur NR-1040 (-Rp 100.000.000)</label>
+        <hr style="border-color:#334155; margin:8px 0;">
+        <div class="row-kv"><span>Penjualan Bersih:</span><span id="valSales" style="color:#34d399; font-weight:bold;">Rp 18.030.000.000</span></div>
+        <div class="row-kv"><span>Piutang Gross:</span><span id="valArGross" style="color:#38bdf8; font-weight:bold;">Rp 4.630.000.000</span></div>
+        <div class="row-kv"><span>Piutang Bersih:</span><span id="valArNet" style="color:#fbbf24; font-weight:bold;">Rp 4.390.000.000</span></div>
+        <div class="row-kv"><span>Opini SA 700:</span><span id="valOpini" style="color:#34d399; font-weight:bold;">UNMODIFIED (WTP)</span></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const STATIONS = [
+      { title: "SYS-01: Gudang & Ekspedisi (Cutoff Error INV-8892)", desc: "PT Megah Nusantara Komputer mengakui penjualan Rp 120.000.000 (INV-8892) pada 30 Des 2023 kepada PT Auto Part Mandiri dengan syarat FOB Destination, padahal barang baru tiba pada 4 Jan 2024 (BOL-4412). Dikoreksi via AJE-01 sesuai PSAK 72.", pos: { x: -6.5, z: -3.5 } },
+      { title: "SYS-02: Dock Penerimaan Retur (Unrecorded Return NR-1040)", desc: "Barang retur dari PT Surya Perkasa senilai Rp 100.000.000 diterima gudang pada 28 Des 2023 (NR-1040), namun Nota Kredit baru dicatat 8 Jan 2024. Dikoreksi via AJE-02 (Ref KKP B.120).", pos: { x: 6.5, z: -3.5 } },
+      { title: "SYS-03: Loket Kasir & Sub-Ledger Piutang (Indikasi Lapping)", desc: "Kasir memiliki akses ganda menerima kas sekaligus menginput sub-ledger piutang (Defisiensi D2). Setoran PT Nusantara Cemerlang Rp 100.000.000 ditahan dari 30 Des 2023 ke 3 Jan 2024 (CR-8821).", pos: { x: -6.5, z: 3.8 } },
+      { title: "SYS-04: Ruang Review Senior Audit Partner (KKP B.300)", desc: "Total salah saji kumulatif Rp 220.000.000 melampaui Performance Materiality (TE = Rp 150.000.000). Jika manajemen PT MNK membukukan AJE-01 dan AJE-02, diterbitkan Opini Tanpa Modifikasian (SA 700).", pos: { x: 6.5, z: 3.8 } }
+    ];
+
+    let scene, camera, renderer, hitMeshes = [], packets = [];
+    let isDragging = false, prev = { x: 0, y: 0 };
+    let spherical = { radius: 24, theta: Math.PI / 4, phi: Math.PI / 3.1 };
+    let target = new THREE.Vector3(0, 0.5, 0);
+    let simTime = 0, playing = true;
+
+    function init() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+      dir.position.set(12, 20, 10);
+      scene.add(dir);
+
+      const root = new THREE.Group();
+      scene.add(root);
+
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(21, 0.42, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
+      slab.position.y = -0.21;
+      root.add(slab);
+
+      const grid = new THREE.GridHelper(20, 20, 0x38bdf8, 0x334155);
+      grid.position.y = 0.01;
+      root.add(grid);
+
+      const trackMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
+      const t1 = new THREE.Mesh(new THREE.BoxGeometry(13, 0.12, 0.65), trackMat); t1.position.set(0, 0.06, -3.5); root.add(t1);
+      const t2 = new THREE.Mesh(new THREE.BoxGeometry(13, 0.12, 0.65), trackMat); t2.position.set(0, 0.06, 3.8); root.add(t2);
+      const t3 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 7.3), trackMat); t3.position.set(6.5, 0.06, 0.15); root.add(t3);
+
+      const colors = [0xef4444, 0x06b6d4, 0x8b5cf6, 0x10b981];
+      STATIONS.forEach((st, idx) => {
+        const g = new THREE.Group();
+        g.position.set(st.pos.x, 0, st.pos.z);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.25, 3.0), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        plinth.position.y = 0.125; plinth.userData = { idx }; g.add(plinth);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.35, 2.6), new THREE.MeshStandardMaterial({ color: colors[idx], roughness: 0.45 }));
+        body.position.y = 0.925; body.userData = { idx }; g.add(body);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.22, 2.85), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        roof.position.y = 1.71; roof.userData = { idx }; g.add(roof);
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.65 }));
+        beacon.position.y = 2.12; beacon.userData = { idx }; g.add(beacon);
+        root.add(g);
+        hitMeshes.push(plinth, body, roof, beacon);
+      });
+
+      const pktGeo = new THREE.BoxGeometry(0.5, 0.32, 0.5);
+      for (let i = 0; i < 6; i++) {
+        const p = new THREE.Mesh(pktGeo, new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xfbbf24 : 0x38bdf8 }));
+        p.userData.offset = i / 6;
+        root.add(p);
+        packets.push(p);
+      }
+
+      const dom = renderer.domElement;
+      dom.addEventListener('mousedown', e => { isDragging = true; prev = { x: e.clientX, y: e.clientY }; });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      dom.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        spherical.theta -= (e.clientX - prev.x) * 0.008;
+        spherical.phi = Math.max(0.35, Math.min(Math.PI / 2.1, spherical.phi - (e.clientY - prev.y) * 0.008));
+        prev = { x: e.clientX, y: e.clientY };
+        updateCam();
+      });
+      dom.addEventListener('wheel', e => { spherical.radius = Math.max(10, Math.min(36, spherical.radius + e.deltaY * 0.01)); updateCam(); });
+      dom.addEventListener('click', e => {
+        const rect = dom.getBoundingClientRect();
+        const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(mouse, camera);
+        const hits = ray.intersectObjects(hitMeshes);
+        if (hits.length > 0) focusStation(hits[0].object.userData.idx);
+      });
+      window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r') resetCamera(); });
+      window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      const params = new URLSearchParams(location.search);
+      if (params.has('t')) { simTime = parseFloat(params.get('t')) || 0; playing = false; }
+
+      window.__diorama = { THREE, scene, camera, renderer, freeze(t) { playing = false; simTime = t; updateStage(t); renderer.render(scene, camera); } };
+      window.__dioramaReady = true;
+
+      focusStation(0);
+      animate();
+    }
+
+    function updateCam() {
+      camera.position.set(
+        target.x + spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta),
+        target.y + spherical.radius * Math.cos(spherical.phi),
+        target.z + spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta)
+      );
+      camera.lookAt(target);
+    }
+
+    function resetCamera() { spherical = { radius: 24, theta: Math.PI / 4, phi: Math.PI / 3.1 }; target.set(0, 0.5, 0); updateCam(); }
+
+    function focusStation(idx) {
+      document.querySelectorAll('.station-btn').forEach((b, i) => b.classList.toggle('selected', i === idx));
+      const st = STATIONS[idx];
+      document.getElementById('stationDetail').innerHTML = `<h4>${st.title}</h4><p>${st.desc}</p>`;
+      target.set(st.pos.x * 0.45, 0.6, st.pos.z * 0.45);
+      updateCam();
+    }
+
+    function toggleAnim() {
+      playing = !playing;
+      document.getElementById('btnAnim').innerText = playing ? "Pause Simulasi" : "Lanjutkan Simulasi";
+    }
+
+    function recalc() {
+      let sales = 18250000000, arGross = 4850000000;
+      const c1 = document.getElementById('aje1').checked, c2 = document.getElementById('aje2').checked;
+      if (c1) { sales -= 120000000; arGross -= 120000000; }
+      if (c2) { sales -= 100000000; arGross -= 100000000; }
+      document.getElementById('valSales').innerText = "Rp " + sales.toLocaleString('id-ID');
+      document.getElementById('valArGross').innerText = "Rp " + arGross.toLocaleString('id-ID');
+      document.getElementById('valArNet').innerText = "Rp " + (arGross - 240000000).toLocaleString('id-ID');
+      const op = document.getElementById('valOpini');
+      op.innerText = (c1 && c2) ? "UNMODIFIED (WTP)" : "QUALIFIED (WDP)";
+      op.style.color = (c1 && c2) ? "#34d399" : "#f87171";
+    }
+
+    function updateStage(t) {
+      const norm = ((t % 46.0) + 46.0) % 46.0;
+      document.getElementById('hudTime').innerText = `t = ${norm.toFixed(2)} s / 46.00 s (Loop Deterministik)`;
+      const base = norm / 46.0;
+      packets.forEach(p => {
+        const u = (base + p.userData.offset) % 1;
+        if (u < 0.4) p.position.set(-6.5 + (u / 0.4) * 13, 0.3, -3.5);
+        else if (u < 0.6) p.position.set(6.5, 0.3, -3.5 + ((u - 0.4) / 0.2) * 7.3);
+        else p.position.set(6.5 - ((u - 0.6) / 0.4) * 13, 0.3, 3.8);
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (playing) simTime += 0.025;
+      updateStage(simTime);
+      renderer.render(scene, camera);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

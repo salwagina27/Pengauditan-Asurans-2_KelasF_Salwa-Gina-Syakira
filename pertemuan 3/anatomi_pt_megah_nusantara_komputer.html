@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Interaktif Mesin Inspeksi Audit Siklus Penjualan — PT Megah Nusantara Komputer</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f8fafc;
+      --accent-green: #34d399;
+      --accent-red: #f87171;
+      --accent-amber: #fbbf24;
+      --accent-blue: #38bdf8;
+      --border-color: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-color); padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+    header { text-align: center; padding: 16px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; }
+    header h1 { font-size: 1.45rem; color: var(--accent-blue); margin-bottom: 4px; }
+    header p { font-size: 0.9rem; color: #94a3b8; }
+    .main-container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .main-container { grid-template-columns: 1fr; } }
+    .interactive-viewport { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; min-height: 490px; }
+    .controls-panel { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .controls-panel h2 { font-size: 1.05rem; color: var(--accent-green); border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+    .module-card { background: #0f172a; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; cursor: pointer; transition: all 0.2s ease; }
+    .module-card:hover, .module-card.active { border-color: var(--accent-blue); background: #1e293b; transform: translateY(-2px); }
+    .module-card h3 { font-size: 0.92rem; color: var(--accent-amber); margin-bottom: 4px; }
+    .module-card p { font-size: 0.8rem; color: #94a3b8; }
+    .readout-box { background: #020617; border: 1px solid var(--accent-blue); border-radius: 8px; padding: 15px; font-family: monospace; }
+    .readout-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.85rem; }
+    .readout-val { font-weight: bold; }
+    .val-green { color: var(--accent-green); }
+    .val-red { color: var(--accent-red); }
+    .val-amber { color: var(--accent-amber); }
+    .val-blue { color: var(--accent-blue); }
+    svg { width: 100%; height: auto; max-height: 420px; filter: drop-shadow(0 10px 8px rgba(0,0,0,0.3)); }
+    .iso-part { transition: transform 0.3s ease, filter 0.3s ease; cursor: pointer; }
+    .iso-part:hover { filter: brightness(1.25); }
+    .laser-beam { stroke: var(--accent-red); stroke-width: 3; stroke-dasharray: 6; animation: laserPulse 1s infinite linear; }
+    @keyframes laserPulse { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
+    .inspector-popup { position: absolute; bottom: 16px; left: 16px; right: 16px; background: rgba(15, 23, 42, 0.95); border: 1px solid var(--accent-blue); border-radius: 8px; padding: 14px; }
+    .inspector-popup h4 { color: var(--accent-amber); font-size: 0.95rem; margin-bottom: 5px; }
+    .inspector-popup p { font-size: 0.82rem; color: #cbd5e1; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MESIN INSPEKSI AUDIT SIKLUS PENJUALAN & PENAGIHAN KAS</h1>
+    <p>Simulasi Visual Isometrik & Kalkulasi AJE Real-time — PT Megah Nusantara Komputer (MNK) | KKP B.100</p>
+  </header>
+
+  <div class="main-container">
+    <div class="interactive-viewport">
+      <svg viewBox="0 0 800 470" id="anatomySvg">
+        <polygon points="100,240 400,90 700,240 400,390" fill="#1e293b" stroke="#334155" stroke-width="4"/>
+        <polygon points="100,240 400,390 400,420 100,270" fill="#0f172a"/>
+        <polygon points="700,240 400,390 400,420 700,270" fill="#020617"/>
+        <path d="M 200,190 L 500,340 M 300,140 L 600,290 M 200,290 L 500,140 M 300,340 L 600,190" stroke="#334155" stroke-width="1" stroke-dasharray="4"/>
+
+        <!-- Modul 1: Laser Cutoff FOB Destination -->
+        <g id="mod1" class="iso-part" onclick="selectModule(1)">
+          <path d="M 220,200 L 280,170 L 320,190 L 260,220 Z" fill="#ef4444"/>
+          <path d="M 220,200 L 260,220 L 260,250 L 220,230 Z" fill="#dc2626"/>
+          <path d="M 320,190 L 260,220 L 260,250 L 320,220 Z" fill="#b91c1c"/>
+          <line x1="270" y1="120" x2="270" y2="195" class="laser-beam"/>
+          <text x="185" y="160" fill="#f87171" font-size="11" font-weight="bold">Modul 1: Cutoff INV-8892</text>
+        </g>
+
+        <!-- Modul 2: Sensor Retur Unrecorded -->
+        <g id="mod2" class="iso-part" onclick="selectModule(2)">
+          <path d="M 340,140 L 400,110 L 440,130 L 380,160 Z" fill="#06b6d4"/>
+          <path d="M 340,140 L 380,160 L 380,190 L 340,170 Z" fill="#0891b2"/>
+          <path d="M 440,130 L 380,160 L 380,190 L 440,160 Z" fill="#0e7490"/>
+          <circle cx="390" cy="135" r="10" fill="#fbbf24"/>
+          <text x="330" y="100" fill="#06b6d4" font-size="11" font-weight="bold">Modul 2: Retur NR-1040</text>
+        </g>
+
+        <!-- Modul 3: Pewaktu Lapping Kas -->
+        <g id="mod3" class="iso-part" onclick="selectModule(3)">
+          <path d="M 450,210 L 530,170 L 580,195 L 500,235 Z" fill="#8b5cf6"/>
+          <path d="M 450,210 L 500,235 L 500,270 L 450,245 Z" fill="#7c3aed"/>
+          <path d="M 580,195 L 500,235 L 500,270 L 580,230 Z" fill="#6d28d9"/>
+          <circle cx="515" cy="205" r="11" fill="#fbbf24"/>
+          <text x="485" y="155" fill="#a78bfa" font-size="11" font-weight="bold">Modul 3: Lapping Kas</text>
+        </g>
+
+        <!-- Modul 4: Komparator Materialitas SA 320 -->
+        <g id="mod4" class="iso-part" onclick="selectModule(4)">
+          <path d="M 330,270 L 410,230 L 450,250 L 370,290 Z" fill="#3b82f6"/>
+          <path d="M 330,270 L 370,290 L 370,320 L 330,300 Z" fill="#1d4ed8"/>
+          <path d="M 450,250 L 370,290 L 370,320 L 450,280 Z" fill="#1e40af"/>
+          <circle cx="390" cy="260" r="10" fill="#34d399"/>
+          <text x="315" y="335" fill="#38bdf8" font-size="11" font-weight="bold">Modul 4: Salah Saji &gt; TE</text>
+        </g>
+      </svg>
+
+      <div id="inspectorPopup" class="inspector-popup">
+        <h4 id="popupTitle">Modul 1: Laser Cutoff FOB Destination</h4>
+        <p id="popupDesc">Memuat detail pengujian...</p>
+      </div>
+    </div>
+
+    <div class="controls-panel">
+      <h2>Modul Inspeksi Audit (KKP B.100)</h2>
+      <div class="module-card active" id="cardMod1" onclick="selectModule(1)">
+        <h3>1. Cutoff FOB Destination (INV-8892)</h3>
+        <p>PT Auto Part Mandiri (-Rp 120 Juta) — barang baru tiba 4 Januari 2024 (BOL-4412).</p>
+      </div>
+      <div class="module-card" id="cardMod2" onclick="selectModule(2)">
+        <h3>2. Unrecorded Sales Return (NR-1040)</h3>
+        <p>PT Surya Perkasa (-Rp 100 Juta) — barang retur diterima gudang 28 Des 2023.</p>
+      </div>
+      <div class="module-card" id="cardMod3" onclick="selectModule(3)">
+        <h3>3. Pewaktu Lapping Kas (CR-8821)</h3>
+        <p>Penundaan setoran PT Nusantara Cemerlang Rp 100 Jt & skema lapping Rp 200 Jt.</p>
+      </div>
+      <div class="module-card" id="cardMod4" onclick="selectModule(4)">
+        <h3>4. Evaluasi Materialitas (SA 320 & SA 450)</h3>
+        <p>Salah saji kumulatif Rp 220 Juta melampaui Performance Materiality (TE) Rp 150 Juta.</p>
+      </div>
+
+      <h2>Live Audit Readout — PT Megah Nusantara Komputer</h2>
+      <div class="readout-box">
+        <div class="readout-row">
+          <span>Penjualan Bersih Unadjusted:</span>
+          <span class="readout-val">Rp 18.250.000.000</span>
+        </div>
+        <div class="readout-row">
+          <span>Koreksi AJE-01 & AJE-02:</span>
+          <span class="readout-val val-red">-Rp 220.000.000</span>
+        </div>
+        <div class="readout-row" style="border-top: 1px solid #334155; padding-top: 6px;">
+          <span>Penjualan Bersih Audited:</span>
+          <span class="readout-val val-green">Rp 18.030.000.000</span>
+        </div>
+        <div class="readout-row">
+          <span>Piutang Bruto Audited:</span>
+          <span class="readout-val val-blue">Rp 4.630.000.000</span>
+        </div>
+        <div class="readout-row">
+          <span>Piutang Bersih Audited:</span>
+          <span class="readout-val val-amber">Rp 4.390.000.000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const moduleDetails = {
+      1: {
+        title: "Modul 1: Pengakuan Pendapatan Prematur — FOB Destination (AJE-01 | Ref B.110)",
+        desc: "PT Megah Nusantara Komputer mengakui penjualan Rp 120.000.000 (INV-8892) per 30 Des 2023 kepada PT Auto Part Mandiri dengan syarat FOB Destination, padahal barang baru tiba pada 4 Jan 2024 (BOL-4412). Diterbitkan AJE-01: Dr. Penjualan Kredit Rp 120 Jt / Cr. Piutang Usaha Rp 120 Jt (PSAK 72)."
+      },
+      2: {
+        title: "Modul 2: Keterlambatan Pencatatan Retur Penjualan (AJE-02 | Ref B.120)",
+        desc: "Barang retur rusak dari PT Surya Perkasa senilai Rp 100.000.000 telah diterima gudang pada 28 Des 2023 (NR-1040), namun Nota Kredit baru dicatat 8 Jan 2024. Diterbitkan AJE-02: Dr. Retur & Pengurangan Penjualan Rp 100 Jt / Cr. Piutang Usaha Rp 100 Jt."
+      },
+      3: {
+        title: "Modul 3: Kelemahan Pengendalian Kas & Indikasi Lapping (Defisiensi D2)",
+        desc: "Kasir menunda pembukuan setoran kas PT Nusantara Cemerlang Rp 100.000.000 dari 30 Des 2023 ke 3 Jan 2024 serta melakukan skema lapping sebesar Rp 200.000.000 (CR-8821) karena memiliki akses ganda menginput kas dan sub-ledger piutang."
+      },
+      4: {
+        title: "Modul 4: Evaluasi Salah Saji & Formulasi Opini (SA 320, SA 450 & SA 700)",
+        desc: "Dengan Benchmark Total Aset Rp 25 Miliar, PM = Rp 250 Juta (1,0%) dan TE = Rp 150 Juta (60% PM). Akumulasi koreksi Rp 220 Juta melampaui TE sehingga wajib dibukukan untuk memperoleh Opini Tanpa Modifikasian (Unmodified Opinion)."
+      }
+    };
+    function selectModule(modId) {
+      document.querySelectorAll('.module-card').forEach(c => c.classList.remove('active'));
+      document.getElementById(`cardMod${modId}`).classList.add('active');
+      document.getElementById('popupTitle').innerText = moduleDetails[modId].title;
+      document.getElementById('popupDesc').innerText = moduleDetails[modId].desc;
+    }
+    window.onload = () => selectModule(1);
+  </script>
+</body>
+</html>

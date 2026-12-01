@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Arsitektur Audit Sampling: Pengujian Rinci Saldo (Bab 17) — PT Megah Nusantara Komputer (MNK)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --positive: #198038;
+      --warning: #b28600;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+      --rounded: 0.125rem;
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --rule: 1px solid var(--outline-variant);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      overflow-x: clip;
+    }
+    .font-headline { font-family: var(--font-headline); }
+    .font-mono-label { font-family: var(--font-label); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .display-title { font-family: var(--font-headline); font-size: clamp(1.6rem, 1.3rem + 1.1vw, 2.15rem); font-weight: 300; line-height: 1.15; }
+    .display-title strong { font-weight: 600; color: var(--primary); }
+    .carbon-layer { background: var(--surface-container); border-radius: var(--rounded); border: var(--rule); }
+    .carbon-layer-nested { background: var(--surface-container-high); border-radius: var(--rounded); border: var(--rule); }
+    .nav-tab { padding: 0.75rem 1.1rem; font-family: var(--font-label); font-size: 0.8rem; font-weight: 500; color: var(--on-surface-variant); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+    .nav-tab:hover { color: var(--on-surface); background-color: var(--surface-container); }
+    .nav-tab.is-active { color: var(--primary); border-bottom: 2px solid var(--primary); background-color: var(--background); font-weight: 600; }
+    .arch-node { cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease; }
+    .arch-node:hover { transform: translateY(-2px); }
+    @keyframes dashflow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+    .wire-animated { stroke-dasharray: 6 3; animation: dashflow 1.2s linear infinite; }
+    .wire-feedback { stroke-dasharray: 4 4; animation: dashflow 2s linear infinite reverse; }
+    .metric-value { font-family: var(--font-label); font-weight: 600; font-size: 1.25rem; line-height: 1.2; }
+    .formula-box { font-family: var(--font-label); background-color: var(--surface-container-high); border-left: 3px solid var(--primary); padding: 0.5rem 0.75rem; }
+    .btn-carbon { font-family: var(--font-body); font-size: 0.85rem; font-weight: 500; height: 2.4rem; padding: 0 1rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; border: 1px solid transparent; border-radius: var(--rounded); }
+    .btn-carbon-primary { background-color: var(--primary); color: var(--on-primary); }
+    .btn-carbon-secondary { background-color: transparent; border-color: var(--outline); color: var(--on-surface); }
+    .carbon-table th { font-family: var(--font-label); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; background-color: var(--surface-container-high); color: var(--on-surface-variant); padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid var(--outline-variant); }
+    .carbon-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--outline-variant); font-size: 0.85rem; }
+    .carbon-table tr:nth-child(even) td { background-color: #fafafa; }
+    .carbon-table tr:hover td { background-color: var(--primary-container); }
+  </style>
+</head>
+<body class="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+
+  <!-- HEADER MASTHEAD -->
+  <header class="border-b border-[var(--outline-variant)] pb-5 space-y-4">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="inline-block w-2.5 h-2.5 bg-[var(--primary)]"></span>
+          <span class="font-mono-label text-[var(--on-surface-variant)]">PT Megah Nusantara Komputer (MNK) • KKP B.200 • KAP Prof. Dr. Auditing II & Partners</span>
+          <span class="text-xs px-2 py-0.5 bg-[var(--primary-container)] text-[var(--on-primary-container)] font-mono font-medium rounded-sm">BAB 17 ARENS</span>
+        </div>
+        <h1 class="display-title tracking-tight">
+          Arsitektur <strong>Audit Sampling</strong>: Pengujian Rinci Saldo Piutang Usaha
+        </h1>
+        <p class="text-[var(--on-surface-variant)] text-sm md:text-base mt-1 max-w-4xl">
+          Visualisasi arsitektur sistematis pengujian substantif rincian saldo (Fase III) untuk akun Piutang Usaha (#1120) PT Megah Nusantara Komputer per 31 Desember 2023 (Saldo Unadjusted Rp 4.850.000.000; TM = Rp 150.000.000; ARIA = 5%).
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap self-start md:self-auto">
+        <div class="carbon-layer px-3 py-1.5 text-left border border-[var(--outline-variant)]">
+          <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Populasi Piutang (#1120)</div>
+          <div class="font-mono font-semibold text-xs text-[var(--on-surface)]">Rp 4.850.000.000</div>
+        </div>
+        <div class="carbon-layer px-3 py-1.5 text-left border border-[var(--outline-variant)]">
+          <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">TM / TE (SA 320)</div>
+          <div class="font-mono font-semibold text-xs text-[var(--error)]">Rp 150.000.000</div>
+        </div>
+        <div class="carbon-layer px-3 py-1.5 text-left border border-[var(--outline-variant)]">
+          <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Standar Acuan</div>
+          <div class="font-mono font-semibold text-xs text-[var(--primary)]">SA 530 / ISA 530</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex border-b border-[var(--outline-variant)] overflow-x-auto gap-1 pt-2">
+      <button onclick="switchTab('pipeline')" id="tab-btn-pipeline" class="nav-tab is-active">1. Pipeline Arsitektur Utama</button>
+      <button onclick="switchTab('fourteen')" id="tab-btn-fourteen" class="nav-tab">2. Alur 14 Langkah PT MNK</button>
+      <button onclick="switchTab('mus')" id="tab-btn-mus" class="nav-tab">3. Monetary Unit Sampling (MUS)</button>
+      <button onclick="switchTab('variables')" id="tab-btn-variables" class="nav-tab">4. Variables Sampling Klasik</button>
+      <button onclick="switchTab('simulator')" id="tab-btn-simulator" class="nav-tab">5. Simulator Kasus PT MNK & MUS</button>
+      <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="nav-tab">6. Matriks Komparasi Metode</button>
+      <button onclick="switchTab('quiz')" id="tab-btn-quiz" class="nav-tab">7. Evaluasi Konsep & Kasus</button>
+    </nav>
+  </header>
+
+  <!-- TAB 1: PIPELINE ARSITEKTUR UTAMA -->
+  <section id="panel-pipeline" class="space-y-6">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 bg-[var(--surface-container-high)] text-xs font-mono font-semibold">TAMPILAN SISTEM END-TO-END (KKP B.200)</span>
+          <span class="text-xs text-[var(--on-surface-variant)]">Alur pengujian saldo Piutang Usaha PT Megah Nusantara Komputer</span>
+        </div>
+        <p class="text-xs text-[var(--on-surface-variant)]">Klik setiap modul untuk menelaah parameter PT MNK, formula matematis, dan kertas kerja pendukung.</p>
+      </div>
+      <div class="flex items-center gap-3 text-xs font-mono">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#0f62fe]"></span> Fase I: Rencana</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#6929c4]"></span> Fase II: Seleksi & Uji</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#005d5d]"></span> Fase III: Evaluasi</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#da1e28]"></span> Penolakan (AJE)</span>
+      </div>
+    </div>
+
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)] overflow-x-auto">
+      <div class="min-w-[980px]">
+        <svg viewBox="0 0 1020 460" class="w-full h-auto select-none" style="background-color: #fdfdfd; border: 1px solid var(--outline-variant);">
+          <defs>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#0f62fe"/></marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#6929c4"/></marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#005d5d"/></marker>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#da1e28"/></marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#198038"/></marker>
+          </defs>
+
+          <rect x="20" y="25" width="280" height="410" fill="#f4f7ff" stroke="#d0e2ff" stroke-width="1.5" rx="2" />
+          <text x="32" y="46" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#0f62fe">FASE I: PERENCANAAN SAMPEL</text>
+
+          <rect x="320" y="25" width="280" height="410" fill="#f8f5fe" stroke="#e8daff" stroke-width="1.5" rx="2" />
+          <text x="332" y="46" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#6929c4">FASE II: SELEKSI & PENGUJIAN</text>
+
+          <rect x="620" y="25" width="380" height="410" fill="#f2f8f8" stroke="#c2e6e6" stroke-width="1.5" rx="2" />
+          <text x="632" y="46" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#005d5d">FASE III: EVALUASI & KEPUTUSAN</text>
+
+          <path d="M 160 115 L 160 145" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-blue)"/>
+          <path d="M 160 205 L 160 235" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-blue)"/>
+          <path d="M 160 295 L 160 325" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-blue)"/>
+          <path d="M 285 365 L 340 365 L 340 100 L 360 100" stroke="#0f62fe" stroke-width="2" class="wire-animated" marker-end="url(#arrow-purple)" fill="none"/>
+          <path d="M 460 145 L 460 195" stroke="#6929c4" stroke-width="2" class="wire-animated" marker-end="url(#arrow-purple)"/>
+          <path d="M 460 255 L 460 305" stroke="#6929c4" stroke-width="2" class="wire-animated" marker-end="url(#arrow-purple)"/>
+          <path d="M 580 345 L 640 345 L 640 100 L 660 100" stroke="#6929c4" stroke-width="2" class="wire-animated" marker-end="url(#arrow-teal)" fill="none"/>
+          <path d="M 760 145 L 760 195" stroke="#005d5d" stroke-width="2" class="wire-animated" marker-end="url(#arrow-teal)"/>
+          <path d="M 760 255 L 760 295" stroke="#005d5d" stroke-width="2" class="wire-animated" marker-end="url(#arrow-teal)"/>
+
+          <path d="M 850 335 L 890 335" stroke="#198038" stroke-width="2.5" marker-end="url(#arrow-green)" fill="none"/>
+          <text x="855" y="325" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="600" fill="#198038">POST AJE</text>
+
+          <path d="M 760 375 L 760 415 L 230 415 L 230 380" stroke="#da1e28" stroke-width="2" class="wire-feedback" marker-end="url(#arrow-red)" fill="none"/>
+          <text x="455" y="410" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="600" fill="#da1e28" text-anchor="middle">UMB (Rp 370 Jt) &gt; TM (Rp 150 Jt): USULKAN AJE-01 & AJE-02 (Rp 220 Jt)</text>
+
+          <g class="arch-node" onclick="inspectNode('node-objective')">
+            <rect x="35" y="65" width="250" height="50" fill="#ffffff" stroke="#0f62fe" stroke-width="1.5" rx="2"/>
+            <rect x="35" y="65" width="6" height="50" fill="#0f62fe"/>
+            <text x="50" y="85" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 1 & 2</text>
+            <text x="50" y="102" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Tujuan Audit Piutang (#1120)</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-population')">
+            <rect x="35" y="145" width="250" height="60" fill="#ffffff" stroke="#0f62fe" stroke-width="1.5" rx="2"/>
+            <rect x="35" y="145" width="6" height="60" fill="#0f62fe"/>
+            <text x="50" y="165" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 3, 4, 5</text>
+            <text x="50" y="182" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Populasi Rp 4,85 M (40 Akun)</text>
+            <text x="50" y="196" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">Stratum 1 (5 Cust) & Stratum 2 (35 Cust)</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-risk')">
+            <rect x="35" y="235" width="250" height="60" fill="#ffffff" stroke="#0f62fe" stroke-width="1.5" rx="2"/>
+            <rect x="35" y="235" width="6" height="60" fill="#0f62fe"/>
+            <text x="50" y="255" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 6, 7, 8</text>
+            <text x="50" y="272" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">TM = Rp 150 Jt | ARIA = 5%</text>
+            <text x="50" y="286" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">CR High (Dari P1-P3) -> CF = 3,00</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-samplesize')">
+            <rect x="35" y="325" width="250" height="55" fill="#ffffff" stroke="#0f62fe" stroke-width="2" rx="2"/>
+            <rect x="35" y="325" width="6" height="55" fill="#0f62fe"/>
+            <text x="50" y="345" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe" font-weight="600">LANGKAH 9 [ALGORITMA UTAMA]</text>
+            <text x="50" y="362" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Ukuran Sampel: n = 97 (MUS)</text>
+            <text x="50" y="374" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#0f62fe">Interval I = Rp 50.000.000</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-selection')">
+            <rect x="345" y="65" width="230" height="80" fill="#ffffff" stroke="#6929c4" stroke-width="1.5" rx="2"/>
+            <rect x="345" y="65" width="6" height="80" fill="#6929c4"/>
+            <text x="360" y="85" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#6929c4" font-weight="600">LANGKAH 10: SELEKSI</text>
+            <text x="360" y="103" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Ekstraksi Sampel PT MNK</text>
+            <text x="360" y="120" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• Uji 100% 5 Pelanggan Utama</text>
+            <text x="360" y="135" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• PPS Systematic Stratum 2</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-procedures')">
+            <rect x="345" y="195" width="230" height="60" fill="#ffffff" stroke="#6929c4" stroke-width="1.5" rx="2"/>
+            <rect x="345" y="195" width="6" height="60" fill="#6929c4"/>
+            <text x="360" y="215" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#6929c4" font-weight="600">LANGKAH 11: PENGUJIAN</text>
+            <text x="360" y="233" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Konfirmasi Positif & Cutoff</text>
+            <text x="360" y="247" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">BOL-4412, NR-1040, & CR-8821</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-misstatement-eval')">
+            <rect x="345" y="305" width="230" height="70" fill="#ffffff" stroke="#6929c4" stroke-width="1.5" rx="2"/>
+            <rect x="345" y="305" width="6" height="70" fill="#6929c4"/>
+            <text x="360" y="325" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#6929c4" font-weight="600">TEMUAN AUDIT PT MNK</text>
+            <text x="360" y="343" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Salah Saji Faktual Rp 220 Jt</text>
+            <text x="360" y="358" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">INV-8892 (120 Jt) + NR-1040 (100 Jt)</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-generalize')">
+            <rect x="645" y="65" width="230" height="80" fill="#ffffff" stroke="#005d5d" stroke-width="1.5" rx="2"/>
+            <rect x="645" y="65" width="6" height="80" fill="#005d5d"/>
+            <text x="660" y="85" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#005d5d" font-weight="600">LANGKAH 12: GENERALISASI</text>
+            <text x="660" y="103" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">UMB = Rp 370.000.000</text>
+            <text x="660" y="120" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• Faktual &gt; I: Rp 220.000.000</text>
+            <text x="660" y="135" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">• Basic Precision: Rp 150.000.000</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-analyze')">
+            <rect x="645" y="195" width="230" height="60" fill="#ffffff" stroke="#005d5d" stroke-width="1.5" rx="2"/>
+            <rect x="645" y="195" width="6" height="60" fill="#005d5d"/>
+            <text x="660" y="215" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#005d5d" font-weight="600">LANGKAH 13: ANALISIS KUALITATIF</text>
+            <text x="660" y="233" font-family="'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#161616">Cutoff PSAK 72 & Lapping</text>
+            <text x="660" y="247" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#525252">Defisiensi SoD Kasir (CR-8821)</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-acceptability')">
+            <polygon points="760,295 850,335 760,375 670,335" fill="#ffffff" stroke="#0f62fe" stroke-width="2"/>
+            <text x="760" y="332" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="600" fill="#0f62fe" text-anchor="middle">LANGKAH 14</text>
+            <text x="760" y="345" font-family="'IBM Plex Sans', sans-serif" font-size="11" font-weight="600" fill="#161616" text-anchor="middle">UMB &le; TM?</text>
+          </g>
+
+          <g class="arch-node" onclick="inspectNode('node-accepted-state')">
+            <rect x="895" y="305" width="90" height="60" fill="#ebf8f0" stroke="#198038" stroke-width="2" rx="2"/>
+            <text x="940" y="328" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="600" fill="#198038" text-anchor="middle">AUDITED</text>
+            <text x="940" y="346" font-family="'IBM Plex Sans', sans-serif" font-size="11" font-weight="600" fill="#198038" text-anchor="middle">Rp 4,63 M</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div id="inspector-panel" class="carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--outline-variant)] pb-3">
+        <div class="flex items-center gap-2">
+          <span id="insp-step-badge" class="font-mono text-xs px-2 py-0.5 bg-[var(--primary-container)] text-[var(--on-primary-container)] font-semibold">LANGKAH 9 [ALGORITMA UTAMA]</span>
+          <h3 id="insp-title" class="font-headline font-semibold text-lg text-[var(--on-surface)]">Kalkulasi Ukuran Sampel MUS — PT Megah Nusantara Komputer</h3>
+        </div>
+        <span class="font-mono-label text-xs text-[var(--on-surface-variant)]">INSPEKTOR KKP B.200</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="space-y-2">
+          <div class="font-mono-label text-[var(--on-surface-variant)] text-xs">FUNGSI & TUJUAN TEKNIS</div>
+          <p id="insp-desc" class="text-sm text-[var(--on-surface)]">
+            Menghitung ukuran sampel moneter pada populasi Piutang Usaha PT MNK sebesar Rp 4.850.000.000 dengan ARIA 5% (Confidence Factor = 3,00) dan Tolerable Misstatement (TM) = Rp 150.000.000.
+          </p>
+        </div>
+        <div class="space-y-2">
+          <div class="font-mono-label text-[var(--on-surface-variant)] text-xs">FORMULASI AUDIT & LOGIKA</div>
+          <div id="insp-formula" class="formula-box text-xs space-y-1">
+            $$n = rac{	ext{Rp } 4.850.000.000 	imes 3,00}{	ext{Rp } 150.000.000} = 97	ext{ unit}$$
+            <div class="text-[11px] text-[var(--on-surface-variant)] mt-1">Interval Sampling I = Rp 4.850.000.000 / 97 = Rp 50.000.000.</div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="font-mono-label text-[var(--on-surface-variant)] text-xs">OUTPUT DOKUMEN & SKEPTISISME</div>
+          <ul id="insp-outputs" class="text-xs text-[var(--on-surface)] space-y-1.5 list-disc pl-4">
+            <li>KKP B.200: Perencanaan Sampel Pengujian Rincian Saldo Piutang.</li>
+            <li>Seluruh 5 pelanggan utama (&gt; Rp 50 Jt) teruji 100%.</li>
+            <li>Justifikasi ARIA 5% akibat kegagalan atribut cutoff & harga di Phase II.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 14 LANGKAH PT MNK -->
+  <section id="panel-fourteen" class="hidden space-y-6">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <h2 class="font-headline font-semibold text-base mb-1">Struktur 14 Langkah Sampling Nonstatistik — PT Megah Nusantara Komputer (KKP B.200)</h2>
+      <p class="text-xs text-[var(--on-surface-variant)]">Implementasi terstruktur metodologi Arens Bab 17 pada saldo Piutang Usaha (#1120) Rp 4.850.000.000.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <span class="font-mono font-semibold text-xs text-[var(--primary)]">FASE I: PERENCANAAN SAMPEL</span>
+          <span class="text-xs font-mono text-[var(--on-surface-variant)]">Langkah 1 - 9</span>
+        </div>
+        <div class="space-y-2 text-xs">
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>1. Tujuan Audit:</strong> Memastikan kewajaran saldo Piutang Usaha PT MNK per 31 Des 2023 (Rp 4.850.000.000).</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>2. Keberlakuan Sampling:</strong> Berlaku untuk 40 akun pelanggan; 5 akun utama (&gt; TM) dipisahkan untuk uji 100%.</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>3. Definisi Salah Saji:</strong> Selisih moneter konfirmasi/dokumen sumber (memisahkan timing difference CR-8821 dari error cutoff/retur).</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>4. Populasi & Stratifikasi:</strong> Stratum 1 (5 pelanggan = Rp 2.610 Jt) & Stratum 2 (35 pelanggan lain = Rp 2.240 Jt).</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>5. Unit Sampling:</strong> Saldo piutang individual per pelanggan pada Sub-Ledger Piutang.</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>6. Tolerable Misstatement (TM):</strong> Rp 150.000.000 (Performance Materiality / TE = 60% × PM Rp 250 Jt).</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>7. ARIA:</strong> Ditetapkan 5% (Confidence Factor = 3,0) karena Control Risk siklus penjualan PT MNK tinggi.</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>8. Estimasi Salah Saji (EPER):</strong> Rp 50.000.000 berdasarkan temuan awal Phase II.</div>
+          <div class="p-2.5 bg-[var(--surface-container-high)] border-l-2 border-[var(--primary)]"><strong>9. Ukuran Sampel Awal:</strong> Stratum 2: n = (Rp 2,24 M / Rp 150 Jt) × 3,0 = 45 akun + 5 akun Stratum 1 (100%).</div>
+        </div>
+      </div>
+
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <span class="font-mono font-semibold text-xs text-[var(--data-2)]">FASE II: SELEKSI & PENGUJIAN</span>
+          <span class="text-xs font-mono text-[var(--on-surface-variant)]">Langkah 10 - 11</span>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="p-3 bg-[var(--surface-container-high)] border-l-2 border-[var(--data-2)] space-y-1.5">
+            <div class="font-semibold">10. Ekstraksi Sampel & Kontrol Auditor</div>
+            <p class="text-[var(--on-surface-variant)]">Konfirmasi positif dikirimkan langsung oleh KAP Prof. Dr. Auditing II & Partners kepada seluruh pelanggan Stratum 1 dan 45 sampel acak Stratum 2 tanpa intervensi manajemen PT MNK.</p>
+          </div>
+          <div class="p-3 bg-[var(--surface-container-high)] border-l-2 border-[var(--data-2)] space-y-1.5">
+            <div class="font-semibold">11. Pelaksanaan Prosedur Substantif Rincian Saldo</div>
+            <p class="text-[var(--on-surface-variant)]">
+              • <strong>PT Auto Part Mandiri (Rp 320 Jt):</strong> Balasan konfirmasi menyatakan saldo Rp 200 Jt; selisih Rp 120 Jt (INV-8892) terbukti barang baru tiba 4 Jan 2024 (BOL-4412, FOB Destination).<br>
+              • <strong>PT Surya Perkasa (Rp 210 Jt):</strong> Ditemukan Nota Retur NR-1040 senilai Rp 100 Jt (28 Des 2023) belum dicatat.<br>
+              • <strong>PT Nusantara Cemerlang (Rp 450 Jt):</strong> Setoran Rp 100 Jt tertunda pencatatan (30 Des 2023 ke 3 Jan 2024) — timing difference / lapping.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <span class="font-mono font-semibold text-xs text-[var(--tertiary)]">FASE III: EVALUASI HASIL</span>
+          <span class="text-xs font-mono text-[var(--on-surface-variant)]">Langkah 12 - 14</span>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="p-3 bg-[var(--surface-container-high)] border-l-2 border-[var(--tertiary)] space-y-1.5">
+            <div class="font-semibold">12. Generalisasi Hasil Sampel ke Populasi</div>
+            <p class="text-[var(--on-surface-variant)]">Stratum 1 (uji 100%): Salah saji faktual = Rp 120.000.000 + Rp 100.000.000 = <strong>Rp 220.000.000</strong>. Stratum 2: Selisih non-material di bawah SUM (Rp 7.500.000).</p>
+          </div>
+          <div class="p-3 bg-[var(--surface-container-high)] border-l-2 border-[var(--tertiary)] space-y-1.5">
+            <div class="font-semibold">13. Analisis Kualitatif Salah Saji</div>
+            <p class="text-[var(--on-surface-variant)]">Pelanggaran cutoff PSAK 72 dan kelemahan pemisahan fungsi kasir–piutang memerlukan usulan koreksi resmi dan Management Letter.</p>
+          </div>
+          <div class="p-3 bg-[var(--surface-container-high)] border-l-2 border-[var(--tertiary)] space-y-1.5">
+            <div class="font-semibold">14. Keputusan Keberterimaan Populasi</div>
+            <p class="text-[var(--on-surface-variant)]">Karena salah saji Rp 220.000.000 &gt; TM (Rp 150.000.000), auditor mengusulkan <strong>AJE-01</strong> & <strong>AJE-02</strong>. Setelah dibukukan, Piutang Gross Audited menjadi <strong>Rp 4.630.000.000</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MONETARY UNIT SAMPLING (MUS) -->
+  <section id="panel-mus" class="hidden space-y-6">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
+        <h2 class="font-headline font-semibold text-base">Arsitektur Monetary Unit Sampling (MUS) — Saldo Piutang Usaha PT MNK</h2>
+        <span class="px-2 py-0.5 bg-[var(--primary-container)] text-xs font-mono font-semibold">UNIT SAMPLING = Rp 1 MONETER</span>
+      </div>
+      <p class="text-xs text-[var(--on-surface-variant)] max-w-4xl">
+        Pada populasi Piutang Usaha PT MNK sebesar Rp 4.850.000.000, MUS menarik sampel berbasis Probability Proportional to Size (PPS) sehingga setiap pelanggan bersaldo di atas Interval Sampling otomatis diperiksa 100%.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-2">
+          <span class="font-mono text-xs font-semibold text-[var(--primary)]">1. INTERVAL SAMPLING SISTEMATIS (I)</span>
+          <div class="formula-box text-xs">
+            $$I = rac{	ext{Rp } 4.850.000.000}{97} = 	ext{Rp } 50.000.000$$
+          </div>
+          <p class="text-xs text-[var(--on-surface-variant)]">Seluruh 5 pelanggan utama PT MNK (saldo Rp 210 Jt s/d Rp 950 Jt) melampaui Interval Rp 50 Jt sehingga diuji 100%.</p>
+        </div>
+
+        <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-2">
+          <span class="font-mono text-xs font-semibold text-[var(--primary)]">2. LOGIKA TAINTING & ITEM &ge; INTERVAL</span>
+          <div class="formula-box text-xs">
+            $$	ext{Tainting} = rac{	ext{Nilai Buku} - 	ext{Nilai Audit}}{	ext{Nilai Buku}} \quad (	ext{Untuk item} < I)$$
+          </div>
+          <p class="text-xs text-[var(--on-surface-variant)]">Untuk item dengan nilai buku &ge; Rp 50.000.000, salah saji diperhitungkan sebesar nilai aktualnya tanpa faktor pengali interval.</p>
+        </div>
+
+        <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-2">
+          <span class="font-mono text-xs font-semibold text-[var(--primary)]">3. UPPER MISSTATEMENT BOUND (UMB)</span>
+          <div class="formula-box text-xs">
+            $$	ext{UMB} = 	ext{Salah Saji Faktual } (\ge I) + 	ext{Projected } (< I) + 	ext{Basic Precision} + 	ext{Incremental}$$
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+        <div class="border-b border-[var(--outline-variant)] pb-2 flex items-center justify-between">
+          <h3 class="font-headline font-semibold text-sm">Evaluasi MUS PT MNK (KKP B.210)</h3>
+          <span class="text-xs font-mono text-[var(--primary)]">ARIA 5% (CF = 3,00)</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full carbon-table text-xs">
+            <thead>
+              <tr><th>Pelanggan</th><th>Nilai Buku</th><th>Nilai Audit</th><th>Salah Saji</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>PT Auto Part Mandiri</td><td class="font-mono">Rp 320 Jt</td><td class="font-mono">Rp 200 Jt</td><td class="font-mono text-[var(--error)]">Rp 120 Jt</td><td class="font-mono">&ge; Interval</td></tr>
+              <tr><td>PT Surya Perkasa</td><td class="font-mono">Rp 210 Jt</td><td class="font-mono">Rp 110 Jt</td><td class="font-mono text-[var(--error)]">Rp 100 Jt</td><td class="font-mono">&ge; Interval</td></tr>
+              <tr><td>PT Nusantara Cemerlang</td><td class="font-mono">Rp 450 Jt</td><td class="font-mono">Rp 450 Jt</td><td class="font-mono">Rp 0</td><td class="font-mono">Timing Diff</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="p-3 bg-[var(--surface-container-high)] text-xs space-y-1.5 font-mono">
+          <div class="flex justify-between"><span>Salah Saji Faktual (&ge; Interval):</span><span class="font-semibold">Rp 220.000.000</span></div>
+          <div class="flex justify-between"><span>Basic Precision (3,00 &times; Rp 50 Jt):</span><span class="font-semibold">Rp 150.000.000</span></div>
+          <div class="flex justify-between border-t border-[var(--outline)] pt-1 text-[var(--error)] font-bold text-sm">
+            <span>Upper Misstatement Bound:</span><span>Rp 370.000.000</span>
+          </div>
+        </div>
+
+        <div class="p-2.5 bg-[#ffebeb] border-l-2 border-[var(--error)] text-xs text-[var(--on-surface)]">
+          <strong>Keputusan Audit:</strong> UMB (Rp 370 Jt) &gt; TM (Rp 150 Jt). Wajib membukukan AJE-01 & AJE-02 sebesar Rp 220 Jt.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: VARIABLES SAMPLING KLASIK -->
+  <section id="panel-variables" class="hidden space-y-6">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <h2 class="font-headline font-semibold text-base mb-1">Arsitektur Classical Variables Sampling & Distribusi Normal</h2>
+      <p class="text-xs text-[var(--on-surface-variant)]">Pendekatan inferensi statistik berbasis Central Limit Theorem untuk estimasi saldo piutang usaha.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <span class="font-mono text-xs font-semibold text-[var(--primary)]">METODE 1: DIFFERENCE ESTIMATION</span>
+        <div class="formula-box text-xs">$$ar{e} = rac{\sum e_j}{n}, \quad \hat{E} = N 	imes ar{e}$$</div>
+        <p class="text-xs text-[var(--on-surface-variant)]">Mengukur selisih moneter antara nilai tercatat dan nilai audit per pelanggan, kemudian memproyeksikannya ke seluruh N = 40 pelanggan PT MNK.</p>
+      </div>
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <span class="font-mono text-xs font-semibold text-[var(--data-2)]">METODE 2: RATIO ESTIMATION</span>
+        <div class="formula-box text-xs">$$R = rac{\sum e_j}{\sum y_j}, \quad \hat{E} = Y 	imes R$$</div>
+        <p class="text-xs text-[var(--on-surface-variant)]">Efisien ketika besar salah saji berbanding lurus dengan saldo piutang masing-masing pelanggan.</p>
+      </div>
+      <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+        <span class="font-mono text-xs font-semibold text-[var(--tertiary)]">METODE 3: MEAN-PER-UNIT (MPU)</span>
+        <div class="formula-box text-xs">$$ar{x} = rac{\sum x_j}{n}, \quad \hat{X} = N 	imes ar{x}$$</div>
+        <p class="text-xs text-[var(--on-surface-variant)]">Mengestimasi total nilai wajar piutang dari rata-rata nilai audit sampel, membutuhkan stratifikasi ketat.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SIMULATOR KASUS PT MNK & MUS -->
+  <section id="panel-simulator" class="hidden space-y-6">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)]">
+      <h2 class="font-headline font-semibold text-base mb-1">Simulator Interaktif Audit Sampling — PT Megah Nusantara Komputer (MNK)</h2>
+      <p class="text-xs text-[var(--on-surface-variant)]">Uji sensitivitas parameter Tolerable Misstatement (TM) dan ARIA terhadap ukuran sampel MUS dan keputusan penerimaan saldo Piutang Usaha PT MNK.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+        <div class="font-mono-label text-xs text-[var(--primary)]">PARAMETER KLIEN: PT MEGAH NUSANTARA KOMPUTER</div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="font-mono block text-[var(--on-surface-variant)] mb-1">Nilai Buku Piutang Usaha (#1120, Rp):</label>
+            <input type="number" id="mnk-pop" value="4850000000" class="w-full bg-[var(--surface-container-high)] p-2 border-b border-[var(--outline)] font-mono" oninput="calcMNK()">
+          </div>
+          <div>
+            <label class="font-mono block text-[var(--on-surface-variant)] mb-1">Tolerable Misstatement / TE (Rp):</label>
+            <input type="number" id="mnk-tm" value="150000000" class="w-full bg-[var(--surface-container-high)] p-2 border-b border-[var(--outline)] font-mono" oninput="calcMNK()">
+          </div>
+          <div>
+            <label class="font-mono block text-[var(--on-surface-variant)] mb-1">ARIA (Acceptable Risk of Incorrect Acceptance):</label>
+            <select id="mnk-aria" class="w-full bg-[var(--surface-container-high)] p-2 border-b border-[var(--outline)] font-mono" onchange="calcMNK()">
+              <option value="3.00" selected>5% ARIA (Confidence Factor = 3,00 — Kondisi PT MNK)</option>
+              <option value="2.31">10% ARIA (Confidence Factor = 2,31)</option>
+              <option value="1.90">15% ARIA (Confidence Factor = 1,90)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 carbon-layer p-5 border border-[var(--outline-variant)] space-y-4">
+        <div class="flex items-center justify-between border-b border-[var(--outline-variant)] pb-2">
+          <h3 class="font-headline font-semibold text-sm">Output Desain & Evaluasi MUS PT MNK</h3>
+          <span id="mnk-badge" class="px-2.5 py-1 text-xs font-mono font-bold bg-[#ffebeb] text-[var(--error)]">UMB &gt; TM (WAJIB AJE)</span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div class="carbon-layer-nested p-3">
+            <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Ukuran Sampel (n)</div>
+            <div id="mnk-n" class="metric-value text-[var(--primary)]">97</div>
+          </div>
+          <div class="carbon-layer-nested p-3">
+            <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Sampling Interval (I)</div>
+            <div id="mnk-int" class="metric-value">Rp 50.000.000</div>
+          </div>
+          <div class="carbon-layer-nested p-3">
+            <div class="font-mono-label text-[10px] text-[var(--on-surface-variant)]">Upper Bound (UMB)</div>
+            <div id="mnk-umb" class="metric-value text-[var(--error)]">Rp 370.000.000</div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-[var(--surface-container-high)] text-xs space-y-1">
+          <strong>Analisis Auditor Senior:</strong>
+          <p id="mnk-note" class="text-[var(--on-surface-variant)]">
+            Dengan salah saji faktual Rp 220.000.000 (INV-8892 Rp 120 Jt + NR-1040 Rp 100 Jt) ditambah Basic Precision Rp 150.000.000, UMB mencapai Rp 370.000.000 (&gt; TM Rp 150.000.000). Manajemen PT MNK wajib membukukan AJE-01 dan AJE-02 agar saldo Piutang Usaha Gross Audited turun menjadi Rp 4.630.000.000.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: MATRIKS KOMPARASI METODE -->
+  <section id="panel-matrix" class="hidden space-y-6">
+    <div class="carbon-layer border border-[var(--outline-variant)] overflow-x-auto">
+      <table class="w-full carbon-table text-xs">
+        <thead>
+          <tr><th>Dimensi Metodologis</th><th>Nonstatistical Stratified</th><th>Monetary Unit Sampling (MUS)</th><th>Difference Estimation</th><th>Ratio Estimation</th><th>Mean-per-Unit (MPU)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="font-semibold">Definisi Unit Sampling</td><td>Akun pelanggan individual</td><td class="font-semibold text-[var(--primary)]">Setiap Rp 1 moneter</td><td>Akun pelanggan</td><td>Akun pelanggan</td><td>Akun pelanggan</td></tr>
+          <tr><td class="font-semibold">Penerapan pada PT MNK</td><td>5 akun utama 100% + 45 sampel</td><td class="font-semibold text-[var(--primary)]">n = 97, Interval = Rp 50 Jt</td><td>Proyeksi selisih rata-rata</td><td>Proyeksi rasio selisih</td><td>Estimasi rata-rata saldo</td></tr>
+          <tr><td class="font-semibold">Pengukuran Risiko Sampling</td><td>Pertimbangan profesional</td><td>Kuantitatif (UMB vs TM)</td><td>Interval Keyakinan (CPI)</td><td>Interval Keyakinan (CPI)</td><td>Interval Keyakinan (CPI)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 7: EVALUASI KONSEP & KASUS -->
+  <section id="panel-quiz" class="hidden space-y-6">
+    <div class="carbon-layer p-4 border border-[var(--outline-variant)] space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="font-mono text-xs font-semibold text-[var(--primary)]">EVALUASI KASUS PT MEGAH NUSANTARA KOMPUTER (BAB 17)</span>
+        <span id="q-badge-1" class="text-xs font-mono px-2 py-0.5 bg-[var(--surface-container-high)]">Belum Dijawab</span>
+      </div>
+      <p class="text-xs font-medium">Pada audit Piutang Usaha PT MNK (Rp 4.850.000.000, TM = Rp 150.000.000), ditemukan salah saji faktual Rp 220.000.000 (INV-8892 & NR-1040) serta setoran kas tertunda PT Nusantara Cemerlang Rp 100.000.000 (CR-8821). Bagaimana perlakuan audit yang tepat?</p>
+      <div class="space-y-1.5 text-xs">
+        <label class="flex items-center gap-2 p-2 bg-[var(--surface-container-high)] cursor-pointer"><input type="radio" name="q1" onclick="checkQ(true)"><span>A. Membukukan AJE-01 & AJE-02 sebesar Rp 220.000.000 karena melampaui TM (Rp 150.000.000), sementara setoran tertunda CR-8821 diungkap sebagai temuan pengendalian/lapping tanpa memotong penjualan.</span></label>
+        <label class="flex items-center gap-2 p-2 bg-[var(--surface-container-high)] cursor-pointer"><input type="radio" name="q1" onclick="checkQ(false)"><span>B. Mengabaikan seluruh selisih karena saldo piutang bersih masih di atas Rp 4 Miliar.</span></label>
+      </div>
+      <div id="q-fb" class="hidden text-xs p-2.5 font-mono"></div>
+    </div>
+  </section>
+
+  <script>
+    const NODE_DATA = {
+      'node-objective': { badge: 'LANGKAH 1 & 2', title: 'Tujuan Audit Piutang Usaha (#1120)', desc: 'Memverifikasi bahwa saldo Piutang Usaha PT MNK sebesar Rp 4.850.000.000 per 31 Desember 2023 disajikan wajar sesuai SAK Indonesia.', formula: '$$\text{Asersi Utama: Existence, Cutoff, & Net Realizable Value}$$', outputs: ['KKP B.200: Program Audit Pengujian Rincian Saldo Piutang.'] },
+      'node-population': { badge: 'LANGKAH 3, 4, 5', title: 'Stratifikasi Populasi Piutang PT MNK', desc: 'Populasi Rp 4.850.000.000 (40 akun) distratifikasi menjadi Stratum 1 (5 pelanggan utama = Rp 2.610 Jt) dan Stratum 2 (35 pelanggan lain = Rp 2.240 Jt).', formula: '$$\text{Total Populasi} = \text{Rp } 2.610.000.000 + \text{Rp } 2.240.000.000 = \text{Rp } 4.850.000.000$$', outputs: ['Sub-Ledger Piutang PT MNK per 31 Des 2023.'] },
+      'node-risk': { badge: 'LANGKAH 6, 7, 8', title: 'Penetapan TM & ARIA (SA 320 & SA 530)', desc: 'TM ditetapkan Rp 150.000.000 (TE) dan ARIA diperketat ke 5% (CF = 3,00) karena Control Risk siklus penjualan dinilai High.', formula: '$$\text{TM} = 60\% \times \text{PM (Rp 250 Jt)} = \text{Rp } 150.000.000$$', outputs: ['Matriks Penilaian Risiko Substantif Phase III.'] },
+      'node-samplesize': { badge: 'LANGKAH 9', title: 'Kalkulasi Ukuran Sampel MUS — PT MNK', desc: 'Menghitung volume sampel moneter dengan ARIA 5% (CF = 3,00) dan TM = Rp 150.000.000.', formula: '$$n = \frac{\text{Rp } 4.850.000.000 \times 3,00}{\text{Rp } 150.000.000} = 97\text{ unit}$$', outputs: ['Interval Sampling I = Rp 50.000.000.'] },
+      'node-selection': { badge: 'LANGKAH 10', title: 'Ekstraksi Sampel & Konfirmasi Positif', desc: 'Menguji 100% seluruh 5 pelanggan utama di Stratum 1 dan menarik sampel sistematis dari Stratum 2.', formula: '$$\text{Cakupan Stratum 1} = 100\% \text{ (Rp 2,61 Miliar)}$$', outputs: ['Surat Konfirmasi Positif Piutang PT MNK.'] },
+      'node-procedures': { badge: 'LANGKAH 11', title: 'Pelaksanaan Pengujian Konfirmasi & Cutoff', desc: 'Memverifikasi balasan konfirmasi PT Auto Part Mandiri, Nota Retur NR-1040 PT Surya Perkasa, dan bukti setoran CR-8821.', formula: '$$\text{Selisih Konfirmasi PT Auto Part} = \text{Rp } 320\text{ Jt} - \text{Rp } 200\text{ Jt} = \text{Rp } 120\text{ Jt}$$', outputs: ['Rekonsiliasi Jawaban Konfirmasi & Vouching BOL-4412.'] },
+      'node-misstatement-eval': { badge: 'TEMUAN AUDIT', title: 'Kompilasi Salah Saji Faktual Rp 220 Juta', desc: 'INV-8892 FOB Destination (Rp 120 Jt) + Retur NR-1040 belum dicatat (Rp 100 Jt) = Rp 220.000.000.', formula: '$$\text{Total Salah Saji} = \text{Rp } 120.000.000 + \text{Rp } 100.000.000 = \text{Rp } 220.000.000$$', outputs: ['Schedule of Proposed AJE (AJE-01 & AJE-02).'] },
+      'node-generalize': { badge: 'LANGKAH 12', title: 'Generalisasi Upper Misstatement Bound', desc: 'UMB = Salah saji faktual (Rp 220 Jt) + Basic Precision (Rp 150 Jt) = Rp 370.000.000.', formula: '$$\text{UMB} = \text{Rp } 220.000.000 + (3,00 \times \text{Rp } 50.000.000) = \text{Rp } 370.000.000$$', outputs: ['Kertas Kerja Evaluasi MUS (KKP B.210).'] },
+      'node-analyze': { badge: 'LANGKAH 13', title: 'Analisis Kualitatif & Lapping Kas', desc: 'Mengidentifikasi pelanggaran pisah batas PSAK 72 dan kelemahan pemisahan fungsi kasir–piutang (Defisiensi D2).', formula: '$$\text{Sifat Temuan: Cutoff Error (PSAK 72) & Lapping Risk (COSO)}$$', outputs: ['Memorandum Temuan Audit & Management Letter.'] },
+      'node-acceptability': { badge: 'LANGKAH 14', title: 'Gerbang Keputusan Keberterimaan Saldo', desc: 'Karena UMB (Rp 370 Jt) dan salah saji faktual (Rp 220 Jt) melebihi TM (Rp 150 Jt), populasi unadjusted ditolak.', formula: '$$\text{Rp } 370.000.000 > \text{TM (Rp 150.000.000)} \Rightarrow \text{Wajib Koreksi AJE}$$', outputs: ['Usulan AJE-01 & AJE-02 ke Manajemen PT MNK.'] },
+      'node-accepted-state': { badge: 'AUDITED', title: 'Saldo Piutang Usaha Audited PT MNK', desc: 'Setelah pembukuan AJE-01 dan AJE-02, Piutang Usaha Gross menjadi Rp 4.630.000.000 dan Piutang Bersih Rp 4.390.000.000.', formula: '$$\text{Piutang Gross Audited} = \text{Rp } 4.850\text{ Jt} - \text{Rp } 220\text{ Jt} = \text{Rp } 4.630\text{ Jt}$$', outputs: ['Working Trial Balance Audited & Opini Tanpa Modifikasian.'] }
+    };
+
+    function switchTab(id) {
+      ['pipeline', 'fourteen', 'mus', 'variables', 'simulator', 'matrix', 'quiz'].forEach(t => {
+        document.getElementById('tab-btn-' + t).classList.toggle('is-active', t === id);
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== id);
+      });
+      if (typeof renderMathInElement === 'function') renderMathInElement(document.body);
+    }
+
+    function inspectNode(key) {
+      const d = NODE_DATA[key];
+      if (!d) return;
+      document.getElementById('insp-step-badge').textContent = d.badge;
+      document.getElementById('insp-title').textContent = d.title;
+      document.getElementById('insp-desc').textContent = d.desc;
+      document.getElementById('insp-formula').innerHTML = d.formula;
+      document.getElementById('insp-outputs').innerHTML = d.outputs.map(o => `<li>${o}</li>`).join('');
+      if (typeof renderMathInElement === 'function') renderMathInElement(document.body);
+    }
+
+    function calcMNK() {
+      const pop = parseFloat(document.getElementById('mnk-pop').value) || 4850000000;
+      const tm = parseFloat(document.getElementById('mnk-tm').value) || 150000000;
+      const cf = parseFloat(document.getElementById('mnk-aria').value) || 3.0;
+      const n = Math.ceil((pop * cf) / tm);
+      const interval = Math.round(pop / n);
+      const bp = Math.round(cf * interval);
+      const umb = 220000000 + bp;
+      document.getElementById('mnk-n').textContent = n.toLocaleString('id-ID');
+      document.getElementById('mnk-int').textContent = 'Rp ' + interval.toLocaleString('id-ID');
+      document.getElementById('mnk-umb').textContent = 'Rp ' + umb.toLocaleString('id-ID');
+    }
+
+    function checkQ(ok) {
+      const b = document.getElementById('q-badge-1');
+      const f = document.getElementById('q-fb');
+      f.classList.remove('hidden');
+      if (ok) {
+        b.textContent = 'BENAR';
+        b.className = 'text-xs font-mono px-2 py-0.5 bg-[#ebf8f0] text-[var(--positive)] font-bold';
+        f.className = 'text-xs p-2.5 font-mono bg-[#ebf8f0] text-[var(--positive)]';
+        f.textContent = 'Tepat! AJE-01 & AJE-02 (Rp 220 Jt) wajib dibukukan karena melampaui TM Rp 150 Jt, sedangkan CR-8821 merupakan timing difference/lapping kas yang ditangani melalui rekomendasi pengendalian.';
+      } else {
+        b.textContent = 'KURANG TEPAT';
+        b.className = 'text-xs font-mono px-2 py-0.5 bg-[#ffebeb] text-[var(--error)] font-bold';
+        f.className = 'text-xs p-2.5 font-mono bg-[#ffebeb] text-[var(--error)]';
+        f.textContent = 'Kurang tepat. Salah saji Rp 220 Jt melampaui Tolerable Misstatement (Rp 150 Jt) sehingga wajib dikoreksi.';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      calcMNK();
+      if (typeof renderMathInElement === 'function') renderMathInElement(document.body);
+    });
+  </script>
+</body>
+</html>

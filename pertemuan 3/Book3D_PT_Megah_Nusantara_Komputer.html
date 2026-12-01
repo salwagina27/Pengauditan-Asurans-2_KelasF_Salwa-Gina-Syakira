@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Book Interaktif Audit Siklus Penjualan — PT Megah Nusantara Komputer</title>
+  <style>
+    :root {
+      --bg-desk: #0f172a;
+      --paper-page: #f8fafc;
+      --paper-cover: #1e293b;
+      --text-main: #1e293b;
+      --accent-blue: #0284c7;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --accent-amber: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background-color: var(--bg-desk); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+    header { width: 100%; max-width: 1100px; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #1e293b; color: white; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
+    header h1 { font-size: 1.15rem; color: #38bdf8; }
+    .header-btns { display: flex; gap: 10px; }
+    button.btn-tool { background: #334155; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+    button.btn-tool:hover { background: #475569; }
+    .book-stage { perspective: 1500px; width: 100%; max-width: 1100px; display: flex; justify-content: center; }
+    .book-spread { width: 100%; min-height: 580px; background: var(--paper-page); border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); display: grid; grid-template-columns: 1fr 1fr; border: 4px solid var(--paper-cover); overflow: hidden; }
+    @media (max-width: 850px) { .book-spread { grid-template-columns: 1fr; } }
+    .page { padding: 28px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; max-height: 600px; }
+    .page-left { border-right: 2px dashed #e2e8f0; background: #f1f5f9; }
+    .page-right { background: #ffffff; }
+    .chapter-badge { display: inline-block; padding: 4px 12px; background: #e0f2fe; color: #0369a1; font-weight: bold; border-radius: 20px; font-size: 0.78rem; width: fit-content; }
+    h2.chapter-title { font-size: 1.25rem; color: #0f172a; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; }
+    p.paragraph { font-size: 0.9rem; line-height: 1.55; color: #334155; text-align: justify; }
+    .sticky-note { background: #fef3c7; border-left: 4px solid var(--accent-amber); padding: 12px; border-radius: 6px; font-size: 0.85rem; color: #78350f; }
+    .pull-tab { background: #e2e8f0; border: 1px dashed #94a3b8; border-radius: 8px; padding: 12px; cursor: pointer; }
+    .pull-tab-header { font-weight: bold; font-size: 0.85rem; color: #0284c7; display: flex; justify-content: space-between; }
+    .pull-tab-content { display: none; margin-top: 8px; font-size: 0.85rem; color: #1e293b; border-top: 1px solid #cbd5e1; padding-top: 8px; }
+    .popup-lab { background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .lab-title { font-size: 0.92rem; font-weight: bold; color: var(--accent-blue); text-transform: uppercase; }
+    .lab-readout { background: #0f172a; color: #38bdf8; font-family: monospace; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; }
+    .nav-footer { width: 100%; max-width: 1100px; display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+    .btn-nav { background: var(--accent-blue); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .btn-nav:disabled { background: #94a3b8; cursor: not-allowed; }
+    .quiz-option { display: block; background: #f1f5f9; padding: 10px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 1px solid #cbd5e1; font-size: 0.85rem; }
+    .quiz-option.correct { background: #dcfce7; border-color: var(--accent-green); }
+    .quiz-option.wrong { background: #fee2e2; border-color: var(--accent-red); }
+    body.teacher-mode .page-right { display: none; }
+    body.teacher-mode .book-spread { grid-template-columns: 1fr; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Live Book Interaktif Audit Siklus Penjualan — PT Megah Nusantara Komputer</h1>
+    <div class="header-btns">
+      <button class="btn-tool" onclick="toggleTeacherMode()">Mode Presentasi</button>
+    </div>
+  </header>
+
+  <div class="book-stage">
+    <div class="book-spread">
+      <div class="page page-left" id="leftPage"></div>
+      <div class="page page-right" id="rightPage"></div>
+    </div>
+  </div>
+
+  <div class="nav-footer">
+    <button class="btn-nav" id="btnPrev" onclick="prevChapter()" disabled>◄ Bab Sebelumnya</button>
+    <span id="chapterIndicator" style="color: white; font-weight: bold; font-size: 0.9rem;">Bab 1 dari 5</span>
+    <button class="btn-nav" id="btnNext" onclick="nextChapter()">Bab Selanjutnya ►</button>
+  </div>
+
+  <script>
+    let currentChapter = 0;
+    const chapters = [
+      {
+        badge: "BAB 1: PROFIL KLIEN & MATERIALITAS (SA 320)",
+        title: "Lingkup Audit Siklus Penjualan PT Megah Nusantara Komputer",
+        theoryHtml: `
+          <p class="paragraph">Audit atas <strong>PT Megah Nusantara Komputer (MNK)</strong> untuk tahun buku 31 Desember 2023 (dilaksanakan oleh KAP Prof. Dr. Auditing II & Partners / KAP External Auditor & Advisory Services) berfokus pada siklus penjualan, piutang usaha, dan penerimaan kas.</p>
+          <div class="sticky-note"><strong>Ambang Batas Materialitas (SA 320):</strong><br>• Total Aset: Rp 25.000.000.000<br>• Planning Materiality (PM 1%): Rp 250.000.000<br>• Performance Materiality (TE 60%): Rp 150.000.000<br>• Trivial Threshold (SUM 5%): Rp 7.500.000</div>
+          <div class="pull-tab" onclick="togglePullTab(this)">
+            <div class="pull-tab-header"><span>Klik untuk Buka: Perbedaan Arah Uji Vouching vs Tracing</span><span>▼</span></div>
+            <div class="pull-tab-content"><strong>Vouching</strong> (Jurnal → Dokumen Sumber) menguji asersi <em>Occurrence</em> untuk mendeteksi overstatement, sedangkan <strong>Tracing</strong> (Bill of Lading → Jurnal) menguji asersi <em>Completeness</em>.</div>
+          </div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">Lab Pop-Up 1: Alur Pemrosesan ERP PT MNK</div>
+            <input type="range" min="1" max="4" value="1" oninput="updateLab1(this.value)">
+            <div class="lab-readout"><span>Tahap ERP:</span><span id="stepReadout">1. Customer Order & Credit Check (C1)</span></div>
+            <div id="stepDesc" style="font-size:0.84rem; color:#475569; background:#f8fafc; padding:12px; border-radius:8px;">Pesanan pelanggan diverifikasi terhadap batas kredit yang disetujui di sistem ERP.</div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 2: PENGUJIAN CUTOFF & KONFIRMASI POSITIF PIUTANG",
+        title: "Temuan Pengakuan Pendapatan Prematur & Retur Belum Dicatat",
+        theoryHtml: `
+          <p class="paragraph">Surat konfirmasi positif dari <strong>PT Auto Part Mandiri</strong> menyatakan saldo piutang Rp 320 Juta tidak cocok karena faktur <strong>INV-8892</strong> (Rp 120 Juta, syarat <em>FOB Destination</em>) baru diterima barangnya pada 4 Januari 2024 (BOL-4412).</p>
+          <div class="sticky-note" style="border-left-color: var(--accent-red); background:#fef2f2; color:#991b1b;"><strong>Dua Salah Saji Material:</strong><br>1. AJE-01: Penjualan prematur PT Auto Part Mandiri (-Rp 120.000.000)<br>2. AJE-02: Retur barang rusak PT Surya Perkasa NR-1040 tanggal 28 Des 2023 (-Rp 100.000.000)</div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">Lab Pop-Up 2: Pemindai Dokumen Sumber PT MNK</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-tool" onclick="scanInv('8820')">INV-8820</button>
+              <button class="btn-tool" onclick="scanInv('8890')">INV-8890</button>
+              <button class="btn-tool" onclick="scanInv('8892')">INV-8892</button>
+              <button class="btn-tool" onclick="scanInv('8895')">INV-8895</button>
+            </div>
+            <div class="lab-readout"><span>Status Vouching:</span><span id="invStatus">PILIH FAKTUR</span></div>
+            <div id="invNote" style="font-size:0.83rem; color:#334155; background:#f1f5f9; padding:10px; border-radius:6px;">Klik nomor faktur untuk melihat hasil pengujian audit.</div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 3: DEFISIENSI PENGENDALIAN & INDIKASI LAPPING KAS",
+        title: "Evaluasi Segregation of Duties pada Penerimaan Kas",
+        theoryHtml: `
+          <p class="paragraph">Pada pengujian atribut penerimaan kas (SER = 7,0% &gt; TER = 4,0%), ditemukan defisiensi internal control (D2): kasir memiliki akses ganda menginput kas sekaligus memperbarui sub-ledger piutang tanpa verifikasi independen.</p>
+          <div class="sticky-note"><strong>Temuan Lapping (CR-8821):</strong> Kasir menunda pembukuan setoran kas <strong>PT Nusantara Cemerlang</strong> Rp 100 Juta (30 Des 2023 ke 3 Jan 2024) dan melakukan skema lapping sebesar Rp 200 Juta.</div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">Lab Pop-Up 3: Hasil Attributes Sampling (100 Sampel)</div>
+            <div class="lab-readout"><span>Atribut 1 (BOL Sah):</span><span style="color:#34d399;">SER 1,0% &lt; TER 5,0% (LOLOS)</span></div>
+            <div class="lab-readout"><span>Atribut 3 (Price List):</span><span style="color:#f87171;">SER 8,0% &gt; TER 5,0% (GAGAL)</span></div>
+            <div class="lab-readout"><span>Atribut 4 (Cutoff BOL):</span><span style="color:#f87171;">SER 6,0% &gt; TER 4,0% (GAGAL)</span></div>
+            <div class="lab-readout"><span>Atribut 5 (Kas & Prelisting):</span><span style="color:#f87171;">SER 7,0% &gt; TER 4,0% (GAGAL)</span></div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 4: REKONSILIASI SALDO AUDITED & FORMULASI OPINI",
+        title: "Dampak Jurnal Penyesuaian Audit (KKP B.100)",
+        theoryHtml: `
+          <p class="paragraph">Total usulan koreksi audit sebesar <strong>Rp 220.000.000</strong> melampaui Performance Materiality (Rp 150.000.000). Jika manajemen membukukan AJE-01 dan AJE-02, auditor merekomendasikan <strong>Opini Tanpa Modifikasian (Unmodified Opinion)</strong>.</p>
+          <div class="sticky-note" style="border-left-color: var(--accent-green); background:#f0fdf4; color:#166534;"><strong>Saldo Audited PT MNK (31 Des 2023):</strong><br>• Penjualan Bersih: Rp 18.030.000.000<br>• Piutang Usaha Bruto: Rp 4.630.000.000<br>• Piutang Usaha Bersih: Rp 4.390.000.000</div>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">Lab Pop-Up 4: Simulator Posting AJE-01 & AJE-02</div>
+            <label style="font-size:0.84rem;"><input type="checkbox" id="chk1" checked onchange="calcAudit()"> AJE-01: Koreksi INV-8892 FOB Destination (-Rp 120.000.000)</label>
+            <label style="font-size:0.84rem;"><input type="checkbox" id="chk2" checked onchange="calcAudit()"> AJE-02: Koreksi Retur NR-1040 (-Rp 100.000.000)</label>
+            <div class="lab-readout"><span>Penjualan Bersih Audited:</span><span id="outSales" style="color:#34d399;">Rp 18.030.000.000</span></div>
+            <div class="lab-readout"><span>Piutang Usaha Bruto Audited:</span><span id="outAr" style="color:#38bdf8;">Rp 4.630.000.000</span></div>
+          </div>
+        `
+      },
+      {
+        badge: "BAB 5: EVALUASI AKHIR AUDITOR",
+        title: "Uji Pemahaman Kasus PT Megah Nusantara Komputer",
+        theoryHtml: `
+          <p class="paragraph">Berdasarkan SA 450 dan SA 700, penolakan pembukuan koreksi salah saji material sebesar Rp 220.000.000 yang melebihi Performance Materiality (Rp 150.000.000) akan berdampak langsung pada modifikasi opini auditor.</p>
+        `,
+        labHtml: `
+          <div class="popup-lab">
+            <div class="lab-title">Challenge Evaluasi Audit PT MNK</div>
+            <p style="font-size:0.85rem; font-weight:bold;">Opini apa yang diterbitkan jika manajemen PT MNK menolak membukukan AJE-01 dan AJE-02 (Rp 220 Jt &gt; TE Rp 150 Jt)?</p>
+            <div class="quiz-option" onclick="ansQuiz(this, false)">A. Opini Tanpa Modifikasian (Unmodified Opinion)</div>
+            <div class="quiz-option" onclick="ansQuiz(this, true)">B. Opini Wajar Dengan Pengecualian (Qualified Opinion)</div>
+            <div class="quiz-option" onclick="ansQuiz(this, false)">C. Opini Tidak Menyatakan Pendapat (Disclaimer)</div>
+            <div class="lab-readout"><span>Skor Evaluasi:</span><span id="qScore" style="color:#fbbf24;">0 / 100</span></div>
+          </div>
+        `
+      }
+    ];
+
+    function renderChapter() {
+      const ch = chapters[currentChapter];
+      document.getElementById('leftPage').innerHTML = `<span class="chapter-badge">${ch.badge}</span>${ch.labHtml}`;
+      document.getElementById('rightPage').innerHTML = `<h2 class="chapter-title">${ch.title}</h2>${ch.theoryHtml}`;
+      document.getElementById('chapterIndicator').innerText = `Bab ${currentChapter + 1} dari ${chapters.length}`;
+      document.getElementById('btnPrev').disabled = (currentChapter === 0);
+      document.getElementById('btnNext').disabled = (currentChapter === chapters.length - 1);
+    }
+    function nextChapter() { if (currentChapter < chapters.length - 1) { currentChapter++; renderChapter(); } }
+    function prevChapter() { if (currentChapter > 0) { currentChapter--; renderChapter(); } }
+    function togglePullTab(el) {
+      const c = el.querySelector('.pull-tab-content');
+      c.style.display = (c.style.display === 'block') ? 'none' : 'block';
+    }
+    function toggleTeacherMode() { document.body.classList.toggle('teacher-mode'); }
+    function updateLab1(v) {
+      const titles = ["1. Customer Order & Credit Check (C1)", "2. Gudang & Bill of Lading (C2/C5)", "3. Billing & Sales Journal (C6/C10)", "4. Prelisting Kas & Setoran Bank (C8)"];
+      const descs = [
+        "Pesanan pelanggan diverifikasi terhadap batas kredit yang disetujui di sistem ERP.",
+        "Dokumen pengiriman prenumbered diterbitkan saat barang keluar gudang.",
+        "Faktur diterbitkan berdasarkan approved price list (C7) dan diposting ke jurnal.",
+        "Penerimaan pembayaran dicatat pada prelisting harian dan disetor ke bank."
+      ];
+      document.getElementById('stepReadout').innerText = titles[v-1];
+      document.getElementById('stepDesc').innerText = descs[v-1];
+    }
+    function scanInv(id) {
+      const map = {
+        '8820': ["VALID (VOUCHED)", "#34d399", "INV-8820 (PT Central Jaya Tech, Rp 450 Jt): FOB Shipping Point, dikirim 10 Des 2023 (BOL-4380)."],
+        '8890': ["RETUR BELUM DICATAT (AJE-02)", "#fbbf24", "INV-8890 (PT Surya Perkasa, Rp 210 Jt): Terdapat retur barang rusak Rp 100 Jt (NR-1040) pada 28 Des 2023."],
+        '8892': ["CUTOFF ERROR (AJE-01)", "#f87171", "INV-8892 (PT Auto Part Mandiri, Rp 120 Jt): Syarat FOB Destination, barang baru tiba 4 Jan 2024 (BOL-4412)."],
+        '8895': ["TIMING CASH RECEIPTS", "#38bdf8", "INV-8895 (PT Nusantara Cemerlang, Rp 450 Jt): Pelunasan Rp 100 Jt tertunda pencatatannya hingga 3 Jan 2024."]
+      };
+      const el = document.getElementById('invStatus');
+      el.innerText = map[id][0];
+      el.style.color = map[id][1];
+      document.getElementById('invNote').innerText = map[id][2];
+    }
+    function calcAudit() {
+      let sales = 18250000000;
+      let ar = 4850000000;
+      if (document.getElementById('chk1').checked) { sales -= 120000000; ar -= 120000000; }
+      if (document.getElementById('chk2').checked) { sales -= 100000000; ar -= 100000000; }
+      document.getElementById('outSales').innerText = "Rp " + sales.toLocaleString('id-ID');
+      document.getElementById('outAr').innerText = "Rp " + ar.toLocaleString('id-ID');
+    }
+    function ansQuiz(el, ok) {
+      document.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('correct', 'wrong'));
+      el.classList.add(ok ? 'correct' : 'wrong');
+      document.getElementById('qScore').innerText = ok ? "100 / 100 (Tepat!)" : "0 / 100 (Coba Lagi)";
+    }
+    window.onload = () => renderChapter();
+  </script>
+</body>
+</html>
